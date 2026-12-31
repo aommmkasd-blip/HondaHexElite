@@ -1,0 +1,312 @@
+-- [ Honda Hex Elite v5 - Warz Ultimate Hub ]
+if getgenv().TwoK then pcall(getgenv().TwoK.Stop) end
+local Hub = { Running = true, Flags = {}, Conns = {} }
+getgenv().TwoK = Hub
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Camera = workspace.CurrentCamera
+local LocalPlayer = Players.LocalPlayer
+
+-- Flags
+Hub.Flags.AimBot = false
+Hub.Flags.AimKey = Enum.UserInputType.MouseButton2
+Hub.Flags.AimFOV = 150
+Hub.Flags.Smoothness = 1 -- ล็อคนิ่ง 100%
+
+Hub.Flags.ESPBox = false
+Hub.Flags.ESPHealth = false
+Hub.Flags.ESPName = false
+Hub.Flags.ESPDistance = false
+Hub.Flags.ItemESP = false
+Hub.Flags.ThemeColor = "Blood Red"
+
+local ThemeColors = {
+    ["Blood Red"] = Color3.fromRGB(255, 30, 30),
+    ["Neon Cyan"] = Color3.fromRGB(0, 240, 255),
+    ["Toxic Green"] = Color3.fromRGB(50, 255, 50),
+    ["Electric Purple"] = Color3.fromRGB(180, 50, 255)
+}
+
+-- ScreenGui Setup
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "HondaHexElite"
+ScreenGui.Parent = (gethui and gethui()) or game:GetService("CoreGui")
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+-- Floating Toggle Button (H - Red)
+local ToggleBtn = Instance.new("TextButton")
+ToggleBtn.Name = "FloatingToggle"
+ToggleBtn.Size = UDim2.new(0, 50, 0, 50)
+ToggleBtn.Position = UDim2.new(0, 20, 0.5, -25)
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+ToggleBtn.BorderColor3 = Color3.fromRGB(255, 30, 30)
+ToggleBtn.BorderSizePixel = 2
+ToggleBtn.Font = Enum.Font.GothamBold
+ToggleBtn.Text = "H"
+ToggleBtn.TextColor3 = Color3.fromRGB(255, 30, 30)
+ToggleBtn.TextSize = 24
+ToggleBtn.Parent = ScreenGui
+
+local BtnCorner = Instance.new("UICorner")
+BtnCorner.CornerRadius = UDim.new(1, 0)
+BtnCorner.Parent = ToggleBtn
+
+-- Main Frame
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 520, 0, 380)
+MainFrame.Position = UDim2.new(0.5, -260, 0.5, -190)
+MainFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
+MainFrame.BorderColor3 = Color3.fromRGB(255, 30, 30)
+MainFrame.BorderSizePixel = 2
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.Parent = ScreenGui
+
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 8)
+MainCorner.Parent = MainFrame
+
+-- TitleBar
+local TitleBar = Instance.new("Frame")
+TitleBar.Size = UDim2.new(1, 0, 0, 40)
+TitleBar.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
+TitleBar.BorderSizePixel = 0
+TitleBar.Parent = MainFrame
+
+local TitleText = Instance.new("TextLabel")
+TitleText.Size = UDim2.new(1, -20, 1, 0)
+TitleText.Position = UDim2.new(0, 15, 0, 0)
+TitleText.BackgroundTransparency = 1
+TitleText.Font = Enum.Font.GothamBold
+TitleText.Text = "HONDA HEX ELITE v5 | Warz"
+TitleText.TextColor3 = Color3.fromRGB(255, 255, 255)
+TitleText.TextSize = 15
+TitleText.TextXAlignment = Enum.TextXAlignment.Left
+TitleText.Parent = TitleBar
+
+-- Close Button
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 30, 0, 30)
+CloseBtn.Position = UDim2.new(1, -35, 0, 5)
+CloseBtn.BackgroundTransparency = 1
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.Text = "X"
+CloseBtn.TextColor3 = Color3.fromRGB(200, 50, 50)
+CloseBtn.TextSize = 18
+CloseBtn.Parent = TitleBar
+
+CloseBtn.MouseButton1Click:Connect(function()
+    MainFrame.Visible = not MainFrame.Visible
+end)
+ToggleBtn.MouseButton1Click:Connect(function()
+    MainFrame.Visible = not MainFrame.Visible
+end)
+
+-- Sidebar Tabs
+local Sidebar = Instance.new("ScrollingFrame")
+Sidebar.Size = UDim2.new(0, 130, 1, -45)
+Sidebar.Position = UDim2.new(0, 0, 0, 43)
+Sidebar.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+Sidebar.BorderSizePixel = 0
+Sidebar.ScrollBarThickness = 2
+Sidebar.Parent = MainFrame
+
+local UIListLayout = Instance.new("UIListLayout")
+UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+UIListLayout.Parent = Sidebar
+
+-- Content Container
+local Container = Instance.new("Frame")
+Container.Size = UDim2.new(1, -140, 1, -50)
+Container.Position = UDim2.new(0, 135, 0, 45)
+Container.BackgroundTransparency = 1
+Container.Parent = MainFrame
+
+local pages = {}
+local function createTab(name)
+    local page = Instance.new("ScrollingFrame")
+    page.Size = UDim2.new(1, 0, 1, 0)
+    page.BackgroundTransparency = 1
+    page.Visible = false
+    page.ScrollBarThickness = 4
+    page.CanvasSize = UDim2.new(0, 0, 0, 500)
+    page.Parent = Container
+
+    local layout = Instance.new("UIListLayout")
+    layout.SortOrder = Enum.SortOrder.LayoutOrder
+    layout.Padding = UDim.new(0, 8)
+    layout.Parent = page
+
+    local tabBtn = Instance.new("TextButton")
+    tabBtn.Size = UDim2.new(1, 0, 0, 40)
+    tabBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+    tabBtn.BorderSizePixel = 0
+    tabBtn.Font = Enum.Font.GothamBold
+    tabBtn.Text = name
+    tabBtn.TextColor3 = Color3.fromRGB(180, 180, 180)
+    tabBtn.TextSize = 13
+    tabBtn.Parent = Sidebar
+
+    tabBtn.MouseButton1Click:Connect(function()
+        for _, p in pairs(pages) do p.Visible = false end
+        page.Visible = true
+    end)
+
+    if #pages == 0 then page.Visible = true end
+    table.insert(pages, page)
+    return page
+end
+
+local combatTab = createTab("COMBAT")
+local visualTab = createTab("VISUALS")
+local itemTab = createTab("ITEMS")
+local settingsTab = createTab("SETTINGS")
+
+-- UI Element Builders
+local function addToggle(tab, name, callback)
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(1, -10, 0, 36)
+    frame.BackgroundColor3 = Color3.fromRGB(22, 22, 22)
+    frame.BorderSizePixel = 0
+    frame.Parent = tab
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 6)
+    corner.Parent = frame
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, -60, 1, 0)
+    label.Position = UDim2.new(0, 12, 0, 0)
+    label.BackgroundTransparency = 1
+    label.Font = Enum.Font.GothamMedium
+    label.Text = name
+    label.TextColor3 = Color3.fromRGB(220, 220, 220)
+    label.TextSize = 13
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = frame
+
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0, 40, 0, 20)
+    btn.Position = UDim2.new(1, -48, 0.5, -10)
+    btn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    btn.Text = ""
+    btn.Parent = frame
+
+    local btnCorner = Instance.new("UICorner")
+    btnCorner.CornerRadius = UDim.new(1, 0)
+    btnCorner.Parent = btn
+
+    local active = false
+    btn.MouseButton1Click:Connect(function()
+        active = not active
+        btn.BackgroundColor3 = active and Color3.fromRGB(255, 30, 30) or Color3.fromRGB(40, 40, 40)
+        pcall(function() callback(active) end)
+    end)
+end
+
+-- Populate Combat
+addToggle(combatTab, "Aimbot Head (100% Lock)", function(v) Hub.Flags.AimBot = v end)
+
+-- Populate Visuals
+addToggle(visualTab, "Box ESP", function(v) Hub.Flags.ESPBox = v end)
+addToggle(visualTab, "Health Bar", function(v) Hub.Flags.ESPHealth = v end)
+addToggle(visualTab, "Name ESP", function(v) Hub.Flags.ESPName = v end)
+addToggle(visualTab, "Distance ESP", function(v) Hub.Flags.ESPDistance = v end)
+
+-- Populate Items
+addToggle(itemTab, "Item ESP (Ground)", function(v) Hub.Flags.ItemESP = v end)
+
+-- Populate Settings (Theme Color Picker)
+local function addColorOption(tab, colorName)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, -10, 0, 36)
+    btn.BackgroundColor3 = Color3.fromRGB(22, 22, 22)
+    btn.BorderSizePixel = 0
+    btn.Font = Enum.Font.GothamMedium
+    btn.Text = "Theme: " .. colorName
+    btn.TextColor3 = ThemeColors[colorName]
+    btn.TextSize = 13
+    btn.Parent = tab
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 6)
+    corner.Parent = btn
+
+    btn.MouseButton1Click:Connect(function()
+        Hub.Flags.ThemeColor = colorName
+        local col = ThemeColors[colorName]
+        MainFrame.BorderColor3 = col
+        ToggleBtn.BorderColor3 = col
+        ToggleBtn.TextColor3 = col
+    end)
+end
+
+addColorOption(settingsTab, "Blood Red")
+addColorOption(settingsTab, "Neon Cyan")
+addColorOption(settingsTab, "Toxic Green")
+addColorOption(settingsTab, "Electric Purple")
+
+-- Drawings Storage & Render Loop
+local Drawings = {}
+local function createDrawing(class, props)
+    local obj = Drawing.new(class)
+    for k, v in pairs(props) do obj[k] = v end
+    table.insert(Drawings, obj)
+    return obj
+end
+
+local fovCircle = createDrawing("Circle", {
+    Radius = 150,
+    Visible = false,
+    Color = Color3.fromRGB(255, 30, 30),
+    Thickness = 1,
+    NumSides = 64,
+    Filled = false
+})
+
+table.insert(Hub.Conns, RunService.RenderStepped:Connect(function()
+    fovCircle.Radius = Hub.Flags.AimFOV
+    fovCircle.Position = UserInputService:GetMouseLocation()
+    fovCircle.Visible = Hub.Flags.AimBot
+
+    -- Aimbot Head Lock 100%
+    if Hub.Flags.AimBot and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
+        local mouseLoc = UserInputService:GetMouseLocation()
+        local closestTarget = nil
+        local shortestDist = Hub.Flags.AimFOV
+
+        for _, player in ipairs(Players:GetPlayers()) do
+            if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("Head") then
+                local char = player.Character
+                local hum = char:FindFirstChildOfClass("Humanoid")
+                if hum and hum.Health > 0 then
+                    local head = char.Head
+                    local screenPos, onScreen = Camera:WorldToViewportPoint(head.Position)
+                    if onScreen then
+                        local dist = (Vector2.new(screenPos.X, screenPos.Y) - mouseLoc).Magnitude
+                        if dist < shortestDist then
+                            shortestDist = dist
+                            closestTarget = head
+                        end
+                    end
+                end
+            end
+        end
+
+        if closestTarget then
+            Camera.CFrame = CFrame.new(Camera.CFrame.Position, closestTarget.Position)
+        end
+    end
+end))
+
+function Hub.Stop()
+    Hub.Running = false
+    for _, c in ipairs(Hub.Conns) do pcall(function() c:Disconnect() end) end
+    for _, d in ipairs(Drawings) do pcall(function() d:Remove() end) end
+    pcall(function() ScreenGui:Destroy() end)
+end
+
+print("Honda Hex Elite v5 Loaded Successfully!")
